@@ -1,0 +1,174 @@
+<section class="builder">
+  <header class="page-header">
+    <p class="eyebrow">Personagem</p>
+    <h2>Character Builder de Tormenta 20</h2>
+    <p class="muted">Siga as etapas para definir cada aspecto do herói e gere um resumo pronto para jogo.</p>
+  </header>
+
+  <div class="steps">
+    <div
+      class="step"
+      *ngFor="let step of steps; let i = index"
+      [class.active]="i === currentStep"
+      [class.done]="i < currentStep"
+    >
+      <span class="badge">{{ i + 1 }}</span>
+      <span>{{ step }}</span>
+    </div>
+  </div>
+
+  <form [formGroup]="builderForm" novalidate>
+    <section *ngIf="currentStep === 0" class="card" formGroupName="basics">
+      <h3>Dados básicos</h3>
+      <div class="grid two">
+        <label>
+          Nome
+          <input formControlName="name" placeholder="Ex.: Sirion de Valkaria" />
+          <small class="error" *ngIf="builderForm.get('basics.name')?.invalid && builderForm.get('basics.name')?.touched">
+            Nome é obrigatório
+          </small>
+        </label>
+        <label>
+          Nível
+          <input type="number" formControlName="level" min="1" max="20" />
+        </label>
+      </div>
+      <label>
+        Alinhamento (opcional)
+        <input formControlName="alignment" placeholder="Ordeiro e Bom" />
+      </label>
+    </section>
+
+    <section *ngIf="currentStep === 1" class="card">
+      <h3>Escolha uma raça</h3>
+      <div class="grid three">
+        <label class="option" *ngFor="let race of races">
+          <input type="radio" formControlName="raceId" [value]="race.id" />
+          <div>
+            <strong>{{ race.name }}</strong>
+            <p class="muted">{{ race.description }}</p>
+            <p class="traits">{{ race.traits.join(', ') }}</p>
+          </div>
+        </label>
+      </div>
+      <p class="helper" *ngIf="!selectedRace">Selecione uma raça para prosseguir.</p>
+    </section>
+
+    <section *ngIf="currentStep === 2" class="card">
+      <h3>Escolha uma classe</h3>
+      <div class="grid two">
+        <label class="option" *ngFor="let clazz of classes">
+          <input type="radio" formControlName="classId" [value]="clazz.id" />
+          <div>
+            <strong>{{ clazz.name }}</strong>
+            <p class="muted">{{ clazz.description }}</p>
+            <p class="pill">Dado de Vida d{{ clazz.hitDie }}</p>
+          </div>
+        </label>
+      </div>
+    </section>
+
+    <section *ngIf="currentStep === 3" class="card">
+      <h3>Origem e antecedentes</h3>
+      <div class="grid three">
+        <label class="option" *ngFor="let origin of origins">
+          <input type="radio" formControlName="originId" [value]="origin.id" />
+          <div>
+            <strong>{{ origin.name }}</strong>
+            <p class="muted">{{ origin.description }}</p>
+            <small>Perícias: {{ origin.skills.join(', ') }}</small>
+          </div>
+        </label>
+      </div>
+    </section>
+
+    <section *ngIf="currentStep === 4" class="card" formGroupName="attributes">
+      <h3>Atributos</h3>
+      <p class="muted">Distribua até {{ attributeBudget }} pontos. Restantes: {{ remainingAttributePoints }}</p>
+      <div class="grid three">
+        <label *ngFor="let attr of attributeKeys">
+          {{ attr | titlecase }}
+          <input
+            type="number"
+            min="1"
+            [formControlName]="attr"
+            [attr.name]="attr"
+          />
+        </label>
+      </div>
+      <p class="helper" *ngIf="remainingAttributePoints < 0">Você excedeu o limite de pontos!</p>
+    </section>
+
+    <section *ngIf="currentStep === 5" class="card">
+      <h3>Perícias</h3>
+      <div class="grid two">
+        <label class="checkbox" *ngFor="let skill of skillsOptions">
+          <input
+            type="checkbox"
+            [checked]="skillsControl?.value?.includes(skill)"
+            (change)="toggleMultiSelect('skills', skill, $event)"
+          />
+          {{ skill }}
+        </label>
+      </div>
+
+      <h3>Poderes</h3>
+      <div class="grid two">
+        <label class="checkbox" *ngFor="let power of powers">
+          <input
+            type="checkbox"
+            [checked]="powersControl?.value?.includes(power.id)"
+            (change)="toggleMultiSelect('powers', power.id, $event)"
+          />
+          <div>
+            <strong>{{ power.name }}</strong>
+            <p class="muted">{{ power.description }}</p>
+            <small class="pill">{{ power.type | titlecase }}</small>
+          </div>
+        </label>
+      </div>
+    </section>
+
+    <section *ngIf="currentStep === 6" class="card">
+      <h3>Equipamentos iniciais</h3>
+      <p class="muted">Separe por vírgula.</p>
+      <textarea formControlName="equipment" rows="4"></textarea>
+    </section>
+
+    <section *ngIf="currentStep === 7 && generatedCharacter" class="card summary">
+      <h3>Resumo da ficha</h3>
+      <div class="summary-grid">
+        <div>
+          <p><strong>Nome:</strong> {{ generatedCharacter?.name }}</p>
+          <p><strong>Nível:</strong> {{ generatedCharacter?.level }}</p>
+          <p><strong>Alinhamento:</strong> {{ generatedCharacter?.alignment || '—' }}</p>
+          <p><strong>Raça:</strong> {{ generatedCharacter?.race?.name }}</p>
+          <p><strong>Classe:</strong> {{ generatedCharacter?.class?.name }}</p>
+          <p><strong>Origem:</strong> {{ generatedCharacter?.origin?.name || 'Livre' }}</p>
+        </div>
+        <div>
+          <p><strong>Pontos de Vida:</strong> {{ generatedCharacter?.hitPoints }}</p>
+          <p><strong>Atributos:</strong></p>
+          <ul>
+            <li *ngFor="let attr of generatedCharacter?.attributes | keyvalue">{{ attr.key | titlecase }}: {{ attr.value }}</li>
+          </ul>
+          <p><strong>Perícias:</strong> {{ skillsList }}</p>
+          <p><strong>Poderes:</strong> {{ powersList }}</p>
+          <p><strong>Equipamentos:</strong> {{ equipmentList }}</p>
+        </div>
+      </div>
+      <details>
+        <summary>Ver JSON</summary>
+        <pre>{{ generatedCharacter | json }}</pre>
+      </details>
+    </section>
+  </form>
+
+  <footer class="actions">
+    <button type="button" class="ghost" (click)="previousStep()" [disabled]="currentStep === 0">Anterior</button>
+    <button type="button" class="primary" *ngIf="currentStep < steps.length - 1" (click)="nextStep()">Próximo</button>
+    <button type="button" class="primary" *ngIf="currentStep === steps.length - 1" (click)="generateCharacter()">
+      Gerar Ficha
+    </button>
+  </footer>
+</section>
